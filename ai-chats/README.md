@@ -1,5 +1,11 @@
 # AI Chat Transcripts
 
-Place original, unedited AI conversation Markdown exports for this project in this directory.
+This directory stores original, unedited AI conversation Markdown exports for the FileSure CIN & LLPIN Checker project.
 
-Do not fabricate, summarize, or reconstruct chat transcripts here. Export directly from your chat client and save the `.md` files in this folder before final submission.
+## Included Exports
+
+- [`01-filesure-antigravity-conversation.md`](01-filesure-antigravity-conversation.md) — Verbatim export of the Antigravity session (`ab5370f2-abcd-4135-8fca-8dcd5be33047`) from `transcript_full.jsonl` (user prompts and visible assistant responses up to export time; internal tool logs and reasoning traces omitted).
+
+## Additional Conversations
+
+If you used any other separate Antigravity chats or external AI tools (e.g., ChatGPT, Claude) while working on this project, export those original, unedited Markdown files directly from each tool and add them here.
