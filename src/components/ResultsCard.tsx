@@ -116,7 +116,7 @@ export function ResultsCard({ searchInputRef, results, summary }: ResultsCardPro
   }
 
   return (
-    <div className="flex min-w-0 flex-col rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-[0_1px_3px_rgba(29,36,51,0.04)] sm:p-6">
+    <div className="animate-fade-slide-up flex min-w-0 flex-col rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-[0_1px_3px_rgba(29,36,51,0.04)] sm:p-6">
       {/* Card Header + Export actions */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>

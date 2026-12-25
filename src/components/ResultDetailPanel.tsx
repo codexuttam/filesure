@@ -9,7 +9,7 @@ export function ResultDetailPanel({ result }: ResultDetailPanelProps) {
   const isValid = result.status === 'valid';
 
   return (
-    <div className="space-y-4 rounded-xl border border-[#E5E7EB] bg-[#FAF9FB] p-4">
+    <div className="animate-fade-slide-up space-y-4 rounded-xl border border-[#E5E7EB] bg-[#FAF9FB] p-4">
       {/* Errors */}
       {result.errors.length > 0 && (
         <div className="rounded-lg border border-red-200 bg-[#FEF3F2] p-3">

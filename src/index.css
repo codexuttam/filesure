@@ -44,6 +44,63 @@
   }
 }
 
+/* Smooth dynamic transitions (reduced-motion safe) */
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pulseRing {
+  0% {
+    box-shadow: 0 0 0 0 rgba(158, 85, 169, 0.55);
+  }
+  70% {
+    box-shadow: 0 0 0 6px rgba(158, 85, 169, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(158, 85, 169, 0);
+  }
+}
+
+@keyframes progressFill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.animate-fade-slide-up {
+  animation: fadeSlideUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-pulse-ring {
+  animation: pulseRing 2s infinite;
+}
+
+.animate-progress-fill {
+  transform-origin: left;
+  animation: progressFill 3.6s linear forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-fade-slide-up,
+  .animate-pulse-ring,
+  .animate-progress-fill {
+    animation: none;
+  }
+}
+
 .thin-scroll::-webkit-scrollbar {
   width: 6px;
   height: 6px;
