@@ -5,26 +5,25 @@
   --font-display: "DM Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  --color-canvas: #f7f8f5;
+  --color-brand: #9e55a9;
+  --color-brand-hover: #874192;
+  --color-brand-deep: #6e327b;
+  --color-brand-soft: #f6eff7;
+  --color-brand-border: #dfc7e4;
+  --color-overline: #9a6324;
+  --color-ink: #1d2433;
+  --color-ink-secondary: #4b5565;
+  --color-ink-muted: #6b7280;
   --color-surface: #ffffff;
-  --color-surface-muted: #f1f3ee;
-  --color-forest: #123d32;
-  --color-forest-hover: #0e3128;
-  --color-forest-soft: #1d5446;
-  --color-mint-bg: #e7f3ee;
-  --color-mint-border: #c5dfd4;
-  --color-ink: #17211e;
-  --color-ink-secondary: #4a5752;
-  --color-ink-muted: #6c7873;
-  --color-line: #e2e6df;
-  --color-line-strong: #cdd4ca;
+  --color-canvas: #faf9fb;
+  --color-line: #e5e7eb;
 }
 
 @layer base {
   html {
     scroll-behavior: smooth;
     font-family: var(--font-sans);
-    background-color: var(--color-canvas);
+    background-color: #ffffff;
     color: var(--color-ink);
   }
 
@@ -38,9 +37,13 @@
   a {
     cursor: pointer;
   }
+
+  :focus-visible {
+    outline: 2px solid #9e55a9;
+    outline-offset: 2px;
+  }
 }
 
-/* Refined scrollbar for tables and textareas */
 .thin-scroll::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -51,10 +54,10 @@
 }
 
 .thin-scroll::-webkit-scrollbar-thumb {
-  background: #cdd4ca;
+  background: #d8d4dc;
   border-radius: 9999px;
 }
 
 .thin-scroll::-webkit-scrollbar-thumb:hover {
-  background: #aab4a6;
+  background: #b9b1c0;
 }

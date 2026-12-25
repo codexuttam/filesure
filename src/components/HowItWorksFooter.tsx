@@ -1,115 +1,286 @@
-import { ShieldAlert, ExternalLink } from 'lucide-react';
+import { useState } from 'react';
+import { CheckCircle2, ExternalLink, ShieldAlert } from 'lucide-react';
+import { FileSureLogo } from './FileSureLogo';
+
+interface SegmentGuide {
+  id: string;
+  num: number;
+  code: string;
+  title: string;
+  positions: string;
+  summary: string;
+  facts: string[];
+  example: string;
+}
+
+const CIN_SEGMENTS: SegmentGuide[] = [
+  {
+    id: 'listing',
+    num: 1,
+    code: 'U',
+    title: 'Listing status',
+    positions: 'Position 1 · 1 char',
+    summary: 'Indicates whether the company’s shares are publicly listed on a stock exchange.',
+    facts: ['L = Listed company', 'U = Unlisted company', 'Any other character triggers a format error'],
+    example: 'U72900KA2021PTC148291 → Unlisted',
+  },
+  {
+    id: 'industry',
+    num: 2,
+    code: '72900',
+    title: 'Industry code (NIC)',
+    positions: 'Positions 2–6 · 5 digits',
+    summary: 'Represents the primary economic activity classification registered with MCA.',
+    facts: ['Must contain strictly numeric digits (0–9)', 'Follows National Industrial Classification', 'Non-numeric characters are flagged immediately'],
+    example: '72900 → Computer & related activities',
+  },
+  {
+    id: 'state',
+    num: 3,
+    code: 'KA',
+    title: 'State / UT code',
+    positions: 'Positions 7–8 · 2 letters',
+    summary: 'Identifies the Indian state or union territory where the company is registered.',
+    facts: ['Validated against 37 official MCA state/UT codes', 'Examples: MH (Maharashtra), KA (Karnataka), DL (Delhi)', 'Unknown codes produce a specific error'],
+    example: 'KA → Karnataka',
+  },
+  {
+    id: 'year',
+    num: 4,
+    code: '2021',
+    title: 'Incorporation year',
+    positions: 'Positions 9–12 · 4 digits',
+    summary: 'The calendar year in which the company was formally incorporated.',
+    facts: ['Must be a 4-digit numeric year', 'Validated between 1850 and the current year', 'Future or malformed years are rejected'],
+    example: '2021 → Incorporated in 2021',
+  },
+  {
+    id: 'type',
+    num: 5,
+    code: 'PTC',
+    title: 'Company type code',
+    positions: 'Positions 13–15 · 3 letters',
+    summary: 'Classifies ownership structure (Private, Public, Section 8, OPC, Government, etc.).',
+    facts: ['Decodes 11 standard MCA codes (PTC, PLC, NPL, OPC…)', 'Non-letter characters fail validation', 'Unrecognised 3-letter codes stay Valid with a notice'],
+    example: 'PTC → Private Limited Company',
+  },
+  {
+    id: 'roc',
+    num: 6,
+    code: '148291',
+    title: 'ROC registration number',
+    positions: 'Positions 16–21 · 6 digits',
+    summary: 'Unique sequential registration number assigned by the Registrar of Companies.',
+    facts: ['Strictly 6 numeric digits (0–9)', 'Trailing letters or symbols are rejected', 'Combined with the other 5 parts forms the 21-char CIN'],
+    example: '148291 → ROC sequence 148291',
+  },
+];
+
+const LLPIN_SEGMENTS: SegmentGuide[] = [
+  {
+    id: 'prefix',
+    num: 1,
+    code: 'AAB',
+    title: 'Alphabetical prefix',
+    positions: 'Positions 1–3 · 3 letters',
+    summary: 'Sequential 3-letter series assigned by the Registrar of Companies to LLPs.',
+    facts: ['Must be 3 uppercase letters (A–Z)', 'Does not encode state or industry'],
+    example: 'AAB-4821 → Prefix AAB',
+  },
+  {
+    id: 'separator',
+    num: 2,
+    code: '-',
+    title: 'Hyphen separator',
+    positions: 'Position 4 · 1 char',
+    summary: 'Standard delimiter separating the alphabetical prefix from the 4-digit sequence.',
+    facts: ['Must be an ASCII hyphen (-)', 'Missing hyphens trigger a targeted suggestion'],
+    example: 'AAB4821 → Suggests AAB-4821',
+  },
+  {
+    id: 'sequence',
+    num: 3,
+    code: '4821',
+    title: 'Numeric sequence',
+    positions: 'Positions 5–8 · 4 digits',
+    summary: 'Unique 4-digit serial number within the given alphabetical prefix series.',
+    facts: ['Must be 4 numeric digits (0–9)', 'State, year, and listing status are not encoded in LLPINs'],
+    example: '4821 → Sequence 4821',
+  },
+];
 
 export function HowItWorksFooter() {
+  const [mode, setMode] = useState<'cin' | 'llpin'>('cin');
+  const [activeId, setActiveId] = useState<string>('listing');
+
+  const segments = mode === 'cin' ? CIN_SEGMENTS : LLPIN_SEGMENTS;
+  const activeSegment = segments.find((s) => s.id === activeId) ?? segments[0];
+
+  function handleModeSwitch(next: 'cin' | 'llpin') {
+    setMode(next);
+    setActiveId(next === 'cin' ? CIN_SEGMENTS[0].id : LLPIN_SEGMENTS[0].id);
+  }
+
   return (
-    <footer
-      id="how-it-works"
-      className="mt-14 border-t border-[#E2E6DF] bg-white"
-    >
-      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-        <div className="mb-6">
-          <h2 className="font-[DM_Sans,Inter,sans-serif] text-xl font-semibold text-[#17211E]">
-            How it works
-          </h2>
-          <p className="mt-1 text-sm text-[#6C7873]">
-            Reference guide to Indian CIN and LLPIN formats used by the Ministry of Corporate
-            Affairs (MCA).
-          </p>
-        </div>
-
-        <div className="grid gap-5 lg:grid-cols-3">
-          {/* CIN Structure */}
-          <div className="rounded-2xl border border-[#E2E6DF] bg-[#F9FAF7] p-5">
-            <h3 className="text-sm font-semibold text-[#17211E]">CIN Structure (21 characters)</h3>
-            <p className="mt-1.5 text-xs leading-relaxed text-[#4A5752]">
-              Every Indian company is assigned a 21-character Corporate Identification Number
-              encoding six distinct attributes:
+    <footer id="how-it-works" className="mt-14 border-t border-[#E5E7EB] bg-white">
+      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-14 lg:px-8">
+        {/* Section header mirroring FileSure reference */}
+        <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
+          <div className="max-w-2xl">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#9A6324]">
+              How It Works
             </p>
-            <div className="mt-3.5 flex flex-wrap gap-1.5 font-mono text-[11px]">
-              {[
-                { seg: 'U', desc: 'Listing' },
-                { seg: '72900', desc: 'NIC' },
-                { seg: 'KA', desc: 'State' },
-                { seg: '2021', desc: 'Year' },
-                { seg: 'PTC', desc: 'Type' },
-                { seg: '148291', desc: 'ROC No.' },
-              ].map((item) => (
-                <div
-                  key={item.desc}
-                  className="rounded-md border border-[#DCE1D9] bg-white px-2 py-1 text-center"
-                >
-                  <div className="font-semibold text-[#123D32]">{item.seg}</div>
-                  <div className="font-sans text-[10px] text-[#6C7873]">{item.desc}</div>
-                </div>
-              ))}
-            </div>
-            <p className="mt-3 text-[11px] leading-relaxed text-[#6C7873]">
-              Listing is <code className="font-mono text-[#17211E]">L</code> (Listed) or{' '}
-              <code className="font-mono text-[#17211E]">U</code> (Unlisted). Unknown 3-letter
-              company-type codes trigger a notice rather than a hard format failure.
-            </p>
+            <h2 className="mt-2 font-[DM_Sans,Inter,sans-serif] text-2xl font-bold tracking-tight text-[#1D2433] sm:text-3xl">
+              Every identifier tells a story.{' '}
+              <span className="text-[#6B7280]">Click a segment to inspect it.</span>
+            </h2>
           </div>
 
-          {/* LLPIN Structure */}
-          <div className="rounded-2xl border border-[#E2E6DF] bg-[#F9FAF7] p-5">
-            <h3 className="text-sm font-semibold text-[#17211E]">LLPIN Structure (8 characters)</h3>
-            <p className="mt-1.5 text-xs leading-relaxed text-[#4A5752]">
-              Limited Liability Partnerships receive an 8-character identifier consisting of three
-              uppercase letters, a hyphen, and four digits:
-            </p>
-            <div className="mt-3.5 flex flex-wrap gap-1.5 font-mono text-[11px]">
-              {[
-                { seg: 'AAB', desc: 'Prefix (3)' },
-                { seg: '-', desc: 'Hyphen' },
-                { seg: '4821', desc: 'Sequence (4)' },
-              ].map((item) => (
-                <div
-                  key={item.desc}
-                  className="rounded-md border border-[#DCE1D9] bg-white px-2.5 py-1 text-center"
-                >
-                  <div className="font-semibold text-[#123D32]">{item.seg}</div>
-                  <div className="font-sans text-[10px] text-[#6C7873]">{item.desc}</div>
-                </div>
-              ))}
-            </div>
-            <p className="mt-3 text-[11px] leading-relaxed text-[#6C7873]">
-              Unlike CINs, LLPINs do not encode state, incorporation year, or listing status.
-            </p>
-          </div>
-
-          {/* Validation vs Verification */}
-          <div className="rounded-2xl border border-[#C5DFD4] bg-[#E7F3EE]/55 p-5">
-            <div className="flex items-center gap-2">
-              <ShieldAlert className="h-4 w-4 text-[#123D32]" />
-              <h3 className="text-sm font-semibold text-[#123D32]">
-                Format Validation vs. MCA Verification
-              </h3>
-            </div>
-            <p className="mt-2 text-xs leading-relaxed text-[#2F3B37]">
-              This tool runs 100% locally in your browser. It checks structural rules and decodes
-              standard MCA segments — your lists never leave your device.
-            </p>
-            <p className="mt-2 text-xs leading-relaxed text-[#2F3B37]">
-              A format-valid CIN or LLPIN does <strong>not</strong> confirm that an entity exists,
-              is active, or is compliant with the Ministry of Corporate Affairs. Always verify
-              official records before legal or financial reliance.
-            </p>
-            <a
-              href="https://www.filesure.in/"
-              target="_blank"
-              rel="noreferrer"
-              className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[#123D32] hover:underline"
+          <div
+            role="tablist"
+            aria-label="Identifier format guide"
+            className="inline-flex w-fit rounded-lg border border-[#E5E7EB] bg-[#FAF9FB] p-1"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === 'cin'}
+              onClick={() => handleModeSwitch('cin')}
+              className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                mode === 'cin'
+                  ? 'bg-[#9E55A9] text-white shadow-xs'
+                  : 'text-[#4B5565] hover:text-[#1D2433]'
+              }`}
             >
-              Visit FileSure for corporate intelligence
-              <ExternalLink className="h-3 w-3" />
-            </a>
+              CIN (21 chars)
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === 'llpin'}
+              onClick={() => handleModeSwitch('llpin')}
+              className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                mode === 'llpin'
+                  ? 'bg-[#9E55A9] text-white shadow-xs'
+                  : 'text-[#4B5565] hover:text-[#1D2433]'
+              }`}
+            >
+              LLPIN (8 chars)
+            </button>
           </div>
         </div>
 
-        {/* Bottom Legal Bar */}
-        <div className="mt-8 flex flex-col items-start justify-between gap-2 border-t border-[#EDF0EB] pt-6 text-xs text-[#6C7873] sm:flex-row sm:items-center">
-          <p>© {new Date().getFullYear()} FileSure. CIN &amp; LLPIN Checker utility.</p>
-          <p>Client-side validation only · No data uploaded or stored.</p>
+        {/* Interactive Explorer mirroring Screenshot 4 */}
+        <div className="mt-8 grid gap-6 lg:grid-cols-12">
+          {/* Left selector list */}
+          <div className="space-y-2 lg:col-span-4">
+            {segments.map((seg) => {
+              const selected = seg.id === activeSegment.id;
+              return (
+                <button
+                  key={seg.id}
+                  type="button"
+                  onClick={() => setActiveId(seg.id)}
+                  className={`flex w-full items-center justify-between gap-3 rounded-xl border px-3.5 py-3 text-left transition-all ${
+                    selected
+                      ? 'border-[#DFC7E4] bg-[#F6EFF7]/80 shadow-xs'
+                      : 'border-[#E5E7EB] bg-white hover:border-[#DFC7E4] hover:bg-[#FAF9FB]'
+                  }`}
+                >
+                  <div className="flex items-center gap-3">
+                    <span
+                      className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
+                        selected ? 'bg-[#9E55A9] text-white' : 'bg-[#F3E9F5] text-[#6E327B]'
+                      }`}
+                    >
+                      {seg.num}
+                    </span>
+                    <div>
+                      <p className="text-sm font-semibold text-[#1D2433]">{seg.title}</p>
+                      <p className="text-[11px] text-[#6B7280]">{seg.positions}</p>
+                    </div>
+                  </div>
+                  <code className="rounded bg-white px-2 py-0.5 font-mono text-xs font-semibold text-[#6E327B] ring-1 ring-[#E5E7EB]">
+                    {seg.code}
+                  </code>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Right dynamic detail panel */}
+          <div className="flex flex-col justify-between gap-5 lg:col-span-8">
+            <div className="rounded-2xl border border-[#E5E7EB] bg-[#FAF9FB] p-6">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-mono text-sm font-semibold text-[#9E55A9]">
+                  {activeSegment.code}
+                </span>
+                <h3 className="font-[DM_Sans,Inter,sans-serif] text-xl font-bold text-[#1D2433]">
+                  {activeSegment.title}
+                </h3>
+                <span className="rounded-full border border-[#DFC7E4] bg-white px-2.5 py-0.5 text-[11px] font-medium text-[#6E327B]">
+                  {activeSegment.positions}
+                </span>
+              </div>
+
+              <p className="mt-2.5 text-sm leading-relaxed text-[#4B5565]">
+                {activeSegment.summary}
+              </p>
+
+              <ul className="mt-5 grid gap-2.5 sm:grid-cols-2">
+                {activeSegment.facts.map((fact) => (
+                  <li key={fact} className="flex items-start gap-2 text-sm text-[#1D2433]">
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#9E55A9]" />
+                    <span>{fact}</span>
+                  </li>
+                ))}
+              </ul>
+
+              <div className="mt-5 rounded-xl border border-[#E5E7EB] bg-white px-4 py-3">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#6B7280]">
+                  Example
+                </p>
+                <code className="mt-1 block font-mono text-xs font-medium text-[#1D2433] sm:text-sm">
+                  {activeSegment.example}
+                </code>
+              </div>
+            </div>
+
+            {/* Honest Validation vs Verification Callout */}
+            <div className="flex flex-col gap-3 rounded-2xl border border-[#DFC7E4] bg-[#F6EFF7]/70 p-5 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-start gap-3">
+                <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-[#9E55A9]" />
+                <div>
+                  <h4 className="text-sm font-semibold text-[#1D2433]">
+                    Format validation vs. MCA record verification
+                  </h4>
+                  <p className="mt-1 max-w-xl text-xs leading-relaxed text-[#4B5565]">
+                    All checks run 100% locally in your browser — your lists never leave your
+                    device. A format-valid identifier does <strong>not</strong> confirm an entity is
+                    registered, active, or compliant on MCA.
+                  </p>
+                </div>
+              </div>
+              <a
+                href="https://www.filesure.in/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[#9E55A9] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#874192]"
+              >
+                Visit FileSure
+                <ExternalLink className="h-3.5 w-3.5" />
+              </a>
+            </div>
+          </div>
+        </div>
+
+        {/* Bottom bar */}
+        <div className="mt-10 flex flex-col items-start justify-between gap-3 border-t border-[#E5E7EB] pt-6 text-xs text-[#6B7280] sm:flex-row sm:items-center">
+          <div className="flex items-center gap-3">
+            <FileSureLogo className="scale-90 origin-left" />
+            <span>© {new Date().getFullYear()} FileSure. Free CIN &amp; LLPIN Checker.</span>
+          </div>
+          <p>Client-side validation only · Formula-safe exports · No data stored.</p>
         </div>
       </div>
     </footer>

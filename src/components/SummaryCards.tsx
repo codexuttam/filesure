@@ -12,42 +12,42 @@ export function SummaryCards({ summary, activeFilter, onSelectFilter }: SummaryC
     label: string;
     value: number;
     accent: string;
-    activeRing: string;
+    activeClass: string;
   }> = [
     {
       key: 'all',
       label: 'Total',
       value: summary.total,
-      accent: 'text-[#17211E]',
-      activeRing: 'border-[#123D32] bg-[#F4F7F5]',
+      accent: 'text-[#1D2433]',
+      activeClass: 'border-[#9E55A9] bg-[#F6EFF7]',
     },
     {
       key: 'valid',
       label: 'Valid',
       value: summary.valid,
-      accent: 'text-[#12684A]',
-      activeRing: 'border-[#12684A] bg-[#E7F3EE]/60',
+      accent: 'text-[#157347]',
+      activeClass: 'border-[#157347] bg-[#ECFDF3]',
     },
     {
       key: 'invalid',
       label: 'Invalid',
       value: summary.invalid,
       accent: 'text-[#B42318]',
-      activeRing: 'border-[#D92D20] bg-[#FEF3F2]',
+      activeClass: 'border-[#D92D20] bg-[#FEF3F2]',
     },
     {
       key: 'company',
       label: 'Companies',
       value: summary.companies,
-      accent: 'text-[#123D32]',
-      activeRing: 'border-[#123D32] bg-[#E7F3EE]/50',
+      accent: 'text-[#6E327B]',
+      activeClass: 'border-[#9E55A9] bg-[#F6EFF7]',
     },
     {
       key: 'llp',
       label: 'LLPs',
       value: summary.llps,
-      accent: 'text-[#1D5446]',
-      activeRing: 'border-[#1D5446] bg-[#E7F3EE]/50',
+      accent: 'text-[#9E55A9]',
+      activeClass: 'border-[#9E55A9] bg-[#F6EFF7]',
     },
   ];
 
@@ -59,17 +59,20 @@ export function SummaryCards({ summary, activeFilter, onSelectFilter }: SummaryC
           <button
             key={card.key}
             type="button"
+            aria-pressed={isActive}
             onClick={() => onSelectFilter(isActive && card.key !== 'all' ? 'all' : card.key)}
-            className={`rounded-xl border px-3.5 py-3 text-left transition-all focus:outline-none focus:ring-2 focus:ring-[#123D32]/20 ${
+            className={`rounded-xl border px-3.5 py-3 text-left transition-all ${
               isActive
-                ? card.activeRing
-                : 'border-[#E2E6DF] bg-[#FAFBF8] hover:border-[#CDD4CA] hover:bg-white'
+                ? card.activeClass
+                : 'border-[#E5E7EB] bg-[#FAF9FB] hover:border-[#DFC7E4] hover:bg-white'
             }`}
           >
-            <p className="text-[11px] font-medium uppercase tracking-wider text-[#6C7873]">
+            <p className="text-[11px] font-medium uppercase tracking-wider text-[#6B7280]">
               {card.label}
             </p>
-            <p className={`mt-1 font-[DM_Sans,Inter,sans-serif] text-2xl font-semibold tabular-nums ${card.accent}`}>
+            <p
+              className={`mt-1 font-[DM_Sans,Inter,sans-serif] text-2xl font-semibold tabular-nums ${card.accent}`}
+            >
               {card.value.toLocaleString()}
             </p>
           </button>

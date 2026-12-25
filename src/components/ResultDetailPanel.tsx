@@ -9,8 +9,8 @@ export function ResultDetailPanel({ result }: ResultDetailPanelProps) {
   const isValid = result.status === 'valid';
 
   return (
-    <div className="space-y-4 rounded-xl border border-[#E2E6DF] bg-[#F9FAF7] p-4">
-      {/* Errors & Warnings */}
+    <div className="space-y-4 rounded-xl border border-[#E5E7EB] bg-[#FAF9FB] p-4">
+      {/* Errors */}
       {result.errors.length > 0 && (
         <div className="rounded-lg border border-red-200 bg-[#FEF3F2] p-3">
           <p className="flex items-center gap-1.5 text-xs font-semibold text-[#B42318]">
@@ -27,6 +27,7 @@ export function ResultDetailPanel({ result }: ResultDetailPanelProps) {
         </div>
       )}
 
+      {/* Warnings */}
       {result.warnings.length > 0 && (
         <div className="rounded-lg border border-amber-200 bg-[#FFFAEB] p-3">
           <p className="flex items-center gap-1.5 text-xs font-semibold text-[#B54708]">
@@ -47,28 +48,53 @@ export function ResultDetailPanel({ result }: ResultDetailPanelProps) {
       {result.cin && (
         <div>
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-[#4A5752]">
+            <h4 className="text-xs font-semibold uppercase tracking-wider text-[#4B5565]">
               CIN Segment Breakdown (21 characters)
             </h4>
-            <code className="rounded border border-[#E2E6DF] bg-white px-2 py-0.5 font-mono text-xs text-[#17211E]">
+            <code className="rounded border border-[#E5E7EB] bg-white px-2 py-0.5 font-mono text-xs text-[#1D2433]">
               {result.originalInput}
             </code>
           </div>
 
-          {/* Visual 21-char segment strip */}
           <div className="mb-3 flex flex-wrap gap-1.5">
             {[
-              { code: result.cin.listingCode, label: 'Listing (1)', invalid: result.errors.some((e) => e.code === 'INVALID_LISTING_STATUS') },
-              { code: result.cin.industryCode, label: 'Industry (5)', invalid: result.errors.some((e) => e.code === 'NON_NUMERIC_INDUSTRY_CODE') },
-              { code: result.cin.stateCode, label: 'State (2)', invalid: result.errors.some((e) => e.code === 'INVALID_STATE_CODE') },
-              { code: result.cin.incorporationYear, label: 'Year (4)', invalid: result.errors.some((e) => e.code === 'INVALID_INCORPORATION_YEAR') },
               {
+                num: 1,
+                code: result.cin.listingCode,
+                label: 'Listing (1)',
+                invalid: result.errors.some((e) => e.code === 'INVALID_LISTING_STATUS'),
+              },
+              {
+                num: 2,
+                code: result.cin.industryCode,
+                label: 'Industry (5)',
+                invalid: result.errors.some((e) => e.code === 'NON_NUMERIC_INDUSTRY_CODE'),
+              },
+              {
+                num: 3,
+                code: result.cin.stateCode,
+                label: 'State (2)',
+                invalid: result.errors.some((e) => e.code === 'INVALID_STATE_CODE'),
+              },
+              {
+                num: 4,
+                code: result.cin.incorporationYear,
+                label: 'Year (4)',
+                invalid: result.errors.some((e) => e.code === 'INVALID_INCORPORATION_YEAR'),
+              },
+              {
+                num: 5,
                 code: result.cin.companyTypeCode,
                 label: 'Type (3)',
                 invalid: result.errors.some((e) => e.code === 'INVALID_COMPANY_TYPE_FORMAT'),
                 warning: result.warnings.some((w) => w.code === 'UNKNOWN_COMPANY_TYPE_CODE'),
               },
-              { code: result.cin.registrationNumber, label: 'ROC No. (6)', invalid: result.errors.some((e) => e.code === 'NON_NUMERIC_REGISTRATION_NUMBER') },
+              {
+                num: 6,
+                code: result.cin.registrationNumber,
+                label: 'ROC No. (6)',
+                invalid: result.errors.some((e) => e.code === 'NON_NUMERIC_REGISTRATION_NUMBER'),
+              },
             ].map((seg) => (
               <div
                 key={seg.label}
@@ -77,26 +103,39 @@ export function ResultDetailPanel({ result }: ResultDetailPanelProps) {
                     ? 'border-red-200 bg-red-50'
                     : seg.warning
                       ? 'border-amber-200 bg-amber-50'
-                      : 'border-[#C5DFD4] bg-[#E7F3EE]/60'
+                      : 'border-[#DFC7E4] bg-[#F6EFF7]'
                 }`}
               >
-                <div
-                  className={`font-mono text-sm font-semibold ${
-                    seg.invalid
-                      ? 'text-[#B42318]'
-                      : seg.warning
-                        ? 'text-[#B54708]'
-                        : 'text-[#123D32]'
-                  }`}
-                >
-                  {seg.code}
+                <div className="flex items-center gap-1.5">
+                  <span
+                    className={`inline-flex h-4 w-4 items-center justify-center rounded-full text-[10px] font-semibold text-white ${
+                      seg.invalid
+                        ? 'bg-[#B42318]'
+                        : seg.warning
+                          ? 'bg-[#B54708]'
+                          : 'bg-[#9E55A9]'
+                    }`}
+                  >
+                    {seg.num}
+                  </span>
+                  <span
+                    className={`font-mono text-sm font-semibold ${
+                      seg.invalid
+                        ? 'text-[#B42318]'
+                        : seg.warning
+                          ? 'text-[#B54708]'
+                          : 'text-[#6E327B]'
+                    }`}
+                  >
+                    {seg.code}
+                  </span>
                 </div>
-                <div className="text-[10px] font-medium text-[#6C7873]">{seg.label}</div>
+                <div className="mt-0.5 text-[10px] font-medium text-[#6B7280]">{seg.label}</div>
               </div>
             ))}
           </div>
 
-          <dl className="grid grid-cols-1 gap-x-6 gap-y-2.5 border-t border-[#E2E6DF] pt-3 text-xs sm:grid-cols-2 lg:grid-cols-3">
+          <dl className="grid grid-cols-1 gap-x-6 gap-y-2.5 border-t border-[#E5E7EB] pt-3 text-xs sm:grid-cols-2 lg:grid-cols-3">
             <DetailItem label="Original identifier" value={result.originalInput} mono />
             <DetailItem
               label="Format validation"
@@ -116,11 +155,7 @@ export function ResultDetailPanel({ result }: ResultDetailPanelProps) {
               label="State code"
               value={`${result.cin.stateCode} — ${result.cin.stateName}`}
             />
-            <DetailItem
-              label="Incorporation year"
-              value={result.cin.incorporationYear}
-              mono
-            />
+            <DetailItem label="Incorporation year" value={result.cin.incorporationYear} mono />
             <DetailItem
               label="Company type code"
               value={`${result.cin.companyTypeCode} — ${result.cin.companyTypeName}`}
@@ -144,31 +179,36 @@ export function ResultDetailPanel({ result }: ResultDetailPanelProps) {
       {result.llpin && (
         <div>
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-[#4A5752]">
+            <h4 className="text-xs font-semibold uppercase tracking-wider text-[#4B5565]">
               LLPIN Component Breakdown (8 characters)
             </h4>
-            <code className="rounded border border-[#E2E6DF] bg-white px-2 py-0.5 font-mono text-xs text-[#17211E]">
+            <code className="rounded border border-[#E5E7EB] bg-white px-2 py-0.5 font-mono text-xs text-[#1D2433]">
               {result.originalInput}
             </code>
           </div>
 
           <div className="mb-3 flex flex-wrap gap-1.5">
             {[
-              { code: result.llpin.prefix, label: 'Prefix (3 letters)' },
-              { code: result.llpin.separator, label: 'Separator' },
-              { code: result.llpin.sequenceNumber, label: 'Sequence (4 digits)' },
+              { num: 1, code: result.llpin.prefix, label: 'Prefix (3 letters)' },
+              { num: 2, code: result.llpin.separator, label: 'Separator' },
+              { num: 3, code: result.llpin.sequenceNumber, label: 'Sequence (4 digits)' },
             ].map((seg) => (
               <div
                 key={seg.label}
-                className="rounded-lg border border-[#C5DFD4] bg-[#E7F3EE]/60 px-3 py-1.5"
+                className="rounded-lg border border-[#DFC7E4] bg-[#F6EFF7] px-3 py-1.5"
               >
-                <div className="font-mono text-sm font-semibold text-[#123D32]">{seg.code}</div>
-                <div className="text-[10px] font-medium text-[#6C7873]">{seg.label}</div>
+                <div className="flex items-center gap-1.5">
+                  <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-[#9E55A9] text-[10px] font-semibold text-white">
+                    {seg.num}
+                  </span>
+                  <span className="font-mono text-sm font-semibold text-[#6E327B]">{seg.code}</span>
+                </div>
+                <div className="mt-0.5 text-[10px] font-medium text-[#6B7280]">{seg.label}</div>
               </div>
             ))}
           </div>
 
-          <dl className="grid grid-cols-1 gap-x-6 gap-y-2.5 border-t border-[#E2E6DF] pt-3 text-xs sm:grid-cols-2 lg:grid-cols-3">
+          <dl className="grid grid-cols-1 gap-x-6 gap-y-2.5 border-t border-[#E5E7EB] pt-3 text-xs sm:grid-cols-2 lg:grid-cols-3">
             <DetailItem label="Original identifier" value={result.originalInput} mono />
             <DetailItem label="Entity type" value="LLP" />
             <DetailItem label="Format validation" value="Valid LLPIN format" tone="success" />
@@ -212,16 +252,16 @@ function DetailItem({
 }) {
   return (
     <div>
-      <dt className="text-[11px] font-medium text-[#6C7873]">{label}</dt>
+      <dt className="text-[11px] font-medium text-[#6B7280]">{label}</dt>
       <dd
         className={`mt-0.5 flex items-center gap-1 font-medium ${
           mono ? 'font-mono' : ''
         } ${
           tone === 'success'
-            ? 'text-[#12684A]'
+            ? 'text-[#157347]'
             : tone === 'error'
               ? 'text-[#B42318]'
-              : 'text-[#17211E]'
+              : 'text-[#1D2433]'
         }`}
       >
         {tone === 'success' && <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />}
