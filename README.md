@@ -21,9 +21,9 @@ Built with React, TypeScript, Tailwind CSS, and Lucide icons. Runs 100% locally 
   - Incorrect LLPIN format (including missing hyphen detection)
 - **Honest Classification Handling**: Structurally valid CINs with an unrecognised 3-letter company-type code remain marked **Valid** with a classification notice rather than being falsely rejected.
 - **Order & Duplicate Preservation**: Trims whitespace, normalizes to uppercase, skips empty lines, preserves original input order, and flags duplicate entries (`occurrence/total`).
-- **Interactive Filtering & Search**: Click summary KPI cards (`Total`, `Valid`, `Invalid`, `Companies`, `LLPs`), filter by notices/duplicates, or search by identifier, state, year, entity type, or error text.
-- **Expandable Breakdowns**: Inspect every CIN segment or LLPIN component inline on desktop tables or mobile cards.
-- **Clipboard & CSV Export**: Paste from clipboard, run with `Ctrl/⌘ + Enter`, copy filtered results as TSV, or download UTF-8 CSV reports.
+- **Interactive Filtering, Search & Expand All**: Click summary KPI cards (`Total`, `Valid`, `Invalid`, `Companies`, `LLPs`), filter by notices/duplicates, search by identifier/state/year/error text, or toggle all visible row breakdowns in one click.
+- **Interactive Animated Segment Explorer**: Explore every CIN (21-char) and LLPIN (8-char) segment via the interactive anatomy ribbon and auto-playing tour in the **How it works** section (reduced-motion safe).
+- **Clipboard & CSV Export**: Paste from clipboard, run with `Ctrl/⌘ + Enter`, jump to search/input with `⌘K` / `Ctrl+K`, copy single identifiers or full TSV results, and download UTF-8 CSV reports.
 - **Responsive Design**: Two-column desktop layout with sticky input card, compact tablet layout, and overflow-free mobile card layout.
 
 ## Tech Stack
@@ -37,25 +37,29 @@ Built with React, TypeScript, Tailwind CSS, and Lucide icons. Runs 100% locally 
 ## Project Structure
 
 ```text
+public/
+├── favicon.png                 # Square cropped FileSure emblem favicon
+└── filesure-logo.png           # Official FileSure horizontal logo
 src/
 ├── components/
 │   ├── EmptyResultsState.tsx   # Pre-run empty state & example preview
-│   ├── Header.tsx              # FileSure nav bar with Tools dropdown
-│   ├── Hero.tsx                # Compact breadcrumb, title, feature pills
-│   ├── HowItWorksFooter.tsx    # CIN/LLPIN guide & MCA disclaimer
-│   ├── InputCard.tsx           # Multiline input, actions, shortcut, note
-│   ├── ResultDetailPanel.tsx   # Expandable CIN/LLPIN segment breakdown
-│   ├── ResultsCard.tsx         # Summary KPIs, search, table/cards, export
+│   ├── FileSureLogo.tsx        # Official FileSure logo component
+│   ├── Header.tsx              # FileSure nav bar with Free Tools dropdown
+│   ├── Hero.tsx                # Centered hero, pill strip & dual CTAs
+│   ├── HowItWorksFooter.tsx    # Interactive animated CIN/LLPIN segment tour
+│   ├── InputCard.tsx           # Multiline input, limits, loading state & note
+│   ├── ResultDetailPanel.tsx   # Expandable CIN/LLPIN breakdown + copy button
+│   ├── ResultsCard.tsx         # KPIs, search, expand-all, table/cards & export
 │   └── SummaryCards.tsx        # Clickable filter KPI strip
 ├── types/
 │   └── identifier.ts           # Strict TypeScript interfaces & types
 ├── utils/
-│   ├── csv.ts                  # RFC-4180 CSV & TSV export helpers
-│   ├── parser.test.ts          # Vitest test suite (16 tests)
-│   ├── parser.ts               # Core CIN/LLPIN validation & batch parser
+│   ├── csv.ts                  # Formula-safe RFC-4180 CSV & TSV export helpers
+│   ├── parser.test.ts          # Vitest test suite (24 tests)
+│   ├── parser.ts               # Core CIN/LLPIN validation, guards & batch parser
 │   └── referenceData.ts        # MCA state codes, company types & samples
-├── App.tsx                     # Workspace state orchestration
-├── index.css                   # Tailwind v4 theme tokens & base styles
+├── App.tsx                     # Workspace state & keyboard shortcuts
+├── index.css                   # FileSure brand theme tokens & animations
 └── main.tsx                    # App entry point
 ```
 
@@ -114,7 +118,7 @@ npm run preview
 This project includes a [vercel.json](vercel.json) with SPA fallback rewrites, strict security headers (CSP, HSTS, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`), and optimal cache headers (`immutable` for hashed `/assets/*`, `no-cache, must-revalidate` for `/index.html`).
 
 1. Push this repository to GitHub.
-2. Go to [vercel.com/new](https://vercel.com/new) and import the `filesure-cin-checker` repository.
+2. Go to [vercel.com/new](https://vercel.com/new) and import [`codexuttam/filesure`](https://github.com/codexuttam/filesure).
 3. Confirm the detected settings:
    - **Framework Preset:** Vite
    - **Build Command:** `npm run build`

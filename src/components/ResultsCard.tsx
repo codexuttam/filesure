@@ -87,6 +87,23 @@ export function ResultsCard({ searchInputRef, results, summary }: ResultsCardPro
     });
   }
 
+  function toggleAllVisible() {
+    const allExpanded =
+      visibleResults.length > 0 && visibleResults.every((r) => expandedIds.has(r.id));
+    setExpandedIds((prev) => {
+      const next = new Set(prev);
+      if (allExpanded) {
+        for (const r of visibleResults) next.delete(r.id);
+      } else {
+        for (const r of visibleResults) next.add(r.id);
+      }
+      return next;
+    });
+  }
+
+  const allVisibleExpanded =
+    visibleResults.length > 0 && visibleResults.every((r) => expandedIds.has(r.id));
+
   async function handleCopy() {
     const target = filteredResults.length > 0 ? filteredResults : results;
     const tsv = resultsToTsv(target);
@@ -130,6 +147,13 @@ export function ResultsCard({ searchInputRef, results, summary }: ResultsCardPro
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={toggleAllVisible}
+            className="inline-flex items-center gap-1 rounded-lg border border-[#E5E7EB] bg-white px-2.5 py-1.5 text-xs font-medium text-[#4B5565] transition-colors hover:border-[#DFC7E4] hover:text-[#6E327B]"
+          >
+            {allVisibleExpanded ? 'Collapse all' : 'Expand all'}
+          </button>
           <button
             type="button"
             onClick={handleCopy}
@@ -321,6 +345,7 @@ export function ResultsCard({ searchInputRef, results, summary }: ResultsCardPro
                               toggleRow(row.id);
                             }}
                             aria-expanded={isExpanded}
+                            aria-label={`${isExpanded ? 'Hide' : 'View'} breakdown for ${row.identifier}`}
                             className="inline-flex items-center gap-1 rounded-md border border-[#DFC7E4] bg-white px-2 py-1 text-[11px] font-medium text-[#6E327B] hover:bg-[#F6EFF7]"
                           >
                             {isExpanded ? 'Hide' : 'View'}

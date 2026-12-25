@@ -1,4 +1,5 @@
-import { AlertCircle, AlertTriangle, CheckCircle2 } from 'lucide-react';
+import { CheckCircle2, Copy, Check, AlertCircle, AlertTriangle } from 'lucide-react';
+import { useState } from 'react';
 import type { ParsedIdentifierResult } from '../types/identifier';
 
 interface ResultDetailPanelProps {
@@ -7,6 +8,17 @@ interface ResultDetailPanelProps {
 
 export function ResultDetailPanel({ result }: ResultDetailPanelProps) {
   const isValid = result.status === 'valid';
+  const [copiedId, setCopiedId] = useState(false);
+
+  async function handleCopyIdentifier() {
+    try {
+      await navigator.clipboard.writeText(result.identifier);
+      setCopiedId(true);
+      setTimeout(() => setCopiedId(false), 1600);
+    } catch {
+      // Ignore if clipboard is blocked
+    }
+  }
 
   return (
     <div className="animate-fade-slide-up space-y-4 rounded-xl border border-[#E5E7EB] bg-[#FAF9FB] p-4">
@@ -51,9 +63,29 @@ export function ResultDetailPanel({ result }: ResultDetailPanelProps) {
             <h4 className="text-xs font-semibold uppercase tracking-wider text-[#4B5565]">
               CIN Segment Breakdown (21 characters)
             </h4>
-            <code className="rounded border border-[#E5E7EB] bg-white px-2 py-0.5 font-mono text-xs text-[#1D2433]">
-              {result.originalInput}
-            </code>
+            <div className="flex items-center gap-1.5">
+              <code className="rounded border border-[#E5E7EB] bg-white px-2 py-0.5 font-mono text-xs text-[#1D2433]">
+                {result.originalInput}
+              </code>
+              <button
+                type="button"
+                onClick={handleCopyIdentifier}
+                aria-label={`Copy ${result.identifier}`}
+                className="inline-flex items-center gap-1 rounded border border-[#E5E7EB] bg-white px-2 py-0.5 text-[11px] font-medium text-[#6B7280] transition-colors hover:border-[#DFC7E4] hover:text-[#6E327B]"
+              >
+                {copiedId ? (
+                  <>
+                    <Check className="h-3 w-3 text-[#157347]" />
+                    Copied
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-3 w-3" />
+                    Copy
+                  </>
+                )}
+              </button>
+            </div>
           </div>
 
           <div className="mb-3 flex flex-wrap gap-1.5">
@@ -182,9 +214,29 @@ export function ResultDetailPanel({ result }: ResultDetailPanelProps) {
             <h4 className="text-xs font-semibold uppercase tracking-wider text-[#4B5565]">
               LLPIN Component Breakdown (8 characters)
             </h4>
-            <code className="rounded border border-[#E5E7EB] bg-white px-2 py-0.5 font-mono text-xs text-[#1D2433]">
-              {result.originalInput}
-            </code>
+            <div className="flex items-center gap-1.5">
+              <code className="rounded border border-[#E5E7EB] bg-white px-2 py-0.5 font-mono text-xs text-[#1D2433]">
+                {result.originalInput}
+              </code>
+              <button
+                type="button"
+                onClick={handleCopyIdentifier}
+                aria-label={`Copy ${result.identifier}`}
+                className="inline-flex items-center gap-1 rounded border border-[#E5E7EB] bg-white px-2 py-0.5 text-[11px] font-medium text-[#6B7280] transition-colors hover:border-[#DFC7E4] hover:text-[#6E327B]"
+              >
+                {copiedId ? (
+                  <>
+                    <Check className="h-3 w-3 text-[#157347]" />
+                    Copied
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-3 w-3" />
+                    Copy
+                  </>
+                )}
+              </button>
+            </div>
           </div>
 
           <div className="mb-3 flex flex-wrap gap-1.5">

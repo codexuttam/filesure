@@ -1,5 +1,13 @@
 import { type KeyboardEvent, type RefObject } from 'react';
-import { ClipboardPaste, Sparkles, Trash2, SearchCheck, Info, AlertCircle } from 'lucide-react';
+import {
+  ClipboardPaste,
+  Sparkles,
+  Trash2,
+  SearchCheck,
+  Info,
+  AlertCircle,
+  Loader2,
+} from 'lucide-react';
 import type { InputLimitError } from '../types/identifier';
 import { INPUT_LIMITS } from '../utils/parser';
 
@@ -9,6 +17,7 @@ interface InputCardProps {
   count: number;
   pasteError: string | null;
   limitError: InputLimitError | null;
+  isChecking: boolean;
   onChange: (next: string) => void;
   onPaste: () => void;
   onUseSample: () => void;
@@ -22,6 +31,7 @@ export function InputCard({
   count,
   pasteError,
   limitError,
+  isChecking,
   onChange,
   onPaste,
   onUseSample,
@@ -150,14 +160,23 @@ export function InputCard({
       <button
         type="button"
         onClick={onSubmit}
-        disabled={count === 0 || isOverLimit}
+        disabled={count === 0 || isOverLimit || isChecking}
         className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#9E55A9] px-5 py-3 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#874192] disabled:cursor-not-allowed disabled:opacity-45"
       >
-        <SearchCheck className="h-4 w-4" />
-        Check &amp; Decode
-        <span className="ml-1 hidden rounded border border-white/25 bg-white/15 px-1.5 py-0.5 font-mono text-[10px] font-normal text-white/95 sm:inline">
-          Ctrl / ⌘ + Enter
-        </span>
+        {isChecking ? (
+          <>
+            <Loader2 className="h-4 w-4 animate-spin" />
+            Checking…
+          </>
+        ) : (
+          <>
+            <SearchCheck className="h-4 w-4" />
+            Check &amp; Decode
+            <span className="ml-1 hidden rounded border border-white/25 bg-white/15 px-1.5 py-0.5 font-mono text-[10px] font-normal text-white/95 sm:inline">
+              Ctrl / ⌘ + Enter
+            </span>
+          </>
+        )}
       </button>
 
       {/* Honest disclaimer */}

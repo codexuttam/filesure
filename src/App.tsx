@@ -13,6 +13,7 @@ export function App() {
   const [inputText, setInputText] = useState('');
   const [pasteError, setPasteError] = useState<string | null>(null);
   const [hasChecked, setHasChecked] = useState(false);
+  const [isChecking, setIsChecking] = useState(false);
   const [results, setResults] = useState<ParsedIdentifierResult[]>([]);
   const [summary, setSummary] = useState<BatchSummary>({
     total: 0,
@@ -52,14 +53,20 @@ export function App() {
   });
 
   function runCheck(text: string) {
-    const parsed = parseBatch(text);
-    if (parsed.limitError) {
+    if (validateInputLimits(text)) {
       return;
     }
-    setResults(parsed.results);
-    setSummary(parsed.summary);
-    setHasChecked(true);
+    setIsChecking(true);
     setPasteError(null);
+    window.setTimeout(() => {
+      const parsed = parseBatch(text);
+      if (!parsed.limitError) {
+        setResults(parsed.results);
+        setSummary(parsed.summary);
+        setHasChecked(true);
+      }
+      setIsChecking(false);
+    }, 120);
   }
 
   function handleSubmit() {
@@ -128,6 +135,7 @@ export function App() {
                 count={liveCount}
                 pasteError={pasteError}
                 limitError={liveLimitError}
+                isChecking={isChecking}
                 onChange={(next) => {
                   setInputText(next);
                   if (pasteError) setPasteError(null);
