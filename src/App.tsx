@@ -5,7 +5,7 @@ import { InputCard } from './components/InputCard';
 import { EmptyResultsState } from './components/EmptyResultsState';
 import { ResultsCard } from './components/ResultsCard';
 import { HowItWorksFooter } from './components/HowItWorksFooter';
-import { countIdentifiers, parseBatch } from './utils/parser';
+import { countIdentifiers, parseBatch, validateInputLimits } from './utils/parser';
 import { SAMPLE_IDENTIFIERS } from './utils/referenceData';
 import type { BatchSummary, ParsedIdentifierResult } from './types/identifier';
 
@@ -25,9 +25,14 @@ export function App() {
   });
 
   const liveCount = useMemo(() => countIdentifiers(inputText), [inputText]);
+  const liveLimitError = useMemo(() => validateInputLimits(inputText), [inputText]);
 
   function runCheck(text: string) {
     const parsed = parseBatch(text);
+    if (parsed.limitError) {
+      // Never silently truncate or show partial results when limits are exceeded
+      return;
+    }
     setResults(parsed.results);
     setSummary(parsed.summary);
     setHasChecked(true);
@@ -35,7 +40,7 @@ export function App() {
   }
 
   function handleSubmit() {
-    if (liveCount === 0) return;
+    if (liveCount === 0 || liveLimitError) return;
     runCheck(inputText);
   }
 
@@ -97,6 +102,7 @@ export function App() {
                 value={inputText}
                 count={liveCount}
                 pasteError={pasteError}
+                limitError={liveLimitError}
                 onChange={(next) => {
                   setInputText(next);
                   if (pasteError) setPasteError(null);

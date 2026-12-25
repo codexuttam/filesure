@@ -1,6 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { countIdentifiers, parseBatch, parseIdentifier, splitInputLines } from './parser';
-import { resultsToCsv, resultsToTsv } from './csv';
+import {
+  INPUT_LIMITS,
+  countIdentifiers,
+  parseBatch,
+  parseIdentifier,
+  splitInputLines,
+  validateInputLimits,
+} from './parser';
+import {
+  escapeCsvCell,
+  escapeTsvCell,
+  resultsToCsv,
+  resultsToTsv,
+  sanitizeSpreadsheetFormula,
+} from './csv';
 
 const TEST_YEAR = 2026;
 
@@ -137,9 +150,113 @@ describe('parseIdentifier — specific error handling', () => {
     expect(r.errors.some((e) => e.code === 'INCORRECT_LENGTH')).toBe(true);
     expect(r.errors.some((e) => e.code === 'INVALID_CHARACTERS')).toBe(true);
   });
+
+  it('flags lines exceeding MAX_LINE_LENGTH without truncating', () => {
+    const exactLimit = 'A'.repeat(INPUT_LIMITS.MAX_LINE_LENGTH);
+    const overLimit = 'A'.repeat(INPUT_LIMITS.MAX_LINE_LENGTH + 1);
+
+    const exactRes = parseIdentifier(exactLimit, { currentYear: TEST_YEAR });
+    expect(exactRes.errors.some((e) => e.code === 'LINE_TOO_LONG')).toBe(false);
+    expect(exactRes.errors.some((e) => e.code === 'INCORRECT_LENGTH')).toBe(true);
+
+    const overRes = parseIdentifier(overLimit, { currentYear: TEST_YEAR });
+    expect(overRes.status).toBe('invalid');
+    expect(overRes.errors[0].code).toBe('LINE_TOO_LONG');
+    expect(overRes.originalInput.length).toBe(INPUT_LIMITS.MAX_LINE_LENGTH + 1);
+  });
 });
 
-describe('parseBatch & large inputs & exports', () => {
+describe('Input size guard boundaries', () => {
+  it('accepts exactly 500 identifiers and rejects 501 without silent truncation', () => {
+    const exactly500 = Array.from({ length: 500 }, () => 'AAB-4821').join('\n');
+    expect(validateInputLimits(exactly500)).toBeNull();
+
+    const okBatch = parseBatch(exactly500, TEST_YEAR);
+    expect(okBatch.limitError).toBeNull();
+    expect(okBatch.results).toHaveLength(500);
+    expect(okBatch.summary.valid).toBe(500);
+
+    const over500 = Array.from({ length: 501 }, () => 'AAB-4821').join('\n');
+    const err = validateInputLimits(over500);
+    expect(err?.code).toBe('TOO_MANY_IDENTIFIERS');
+    expect(err?.actual).toBe(501);
+    expect(err?.limit).toBe(500);
+
+    const rejected = parseBatch(over500, TEST_YEAR);
+    expect(rejected.limitError?.code).toBe('TOO_MANY_IDENTIFIERS');
+    expect(rejected.results).toHaveLength(0);
+  });
+
+  it('accepts exactly MAX_TOTAL_INPUT_CHARS and rejects +1 char', () => {
+    const maxChars = 'A'.repeat(INPUT_LIMITS.MAX_TOTAL_INPUT_CHARS);
+    expect(validateInputLimits(maxChars)).toBeNull();
+
+    const overChars = 'A'.repeat(INPUT_LIMITS.MAX_TOTAL_INPUT_CHARS + 1);
+    const err = validateInputLimits(overChars);
+    expect(err?.code).toBe('INPUT_TOO_LARGE');
+    expect(err?.actual).toBe(INPUT_LIMITS.MAX_TOTAL_INPUT_CHARS + 1);
+    expect(err?.limit).toBe(INPUT_LIMITS.MAX_TOTAL_INPUT_CHARS);
+
+    const rejected = parseBatch(overChars, TEST_YEAR);
+    expect(rejected.limitError?.code).toBe('INPUT_TOO_LARGE');
+    expect(rejected.results).toHaveLength(0);
+  });
+
+  it('rejects a 5,000-identifier paste cleanly with INPUT_TOO_LARGE', () => {
+    const items = Array.from({ length: 5000 }, () => 'U72900KA2021PTC148291').join('\n');
+    const res = parseBatch(items, TEST_YEAR);
+    expect(res.limitError).not.toBeNull();
+    expect(res.results).toHaveLength(0);
+  });
+});
+
+describe('CSV & TSV formula injection sanitization', () => {
+  it('prefixes dangerous formula starters with a single quote', () => {
+    expect(sanitizeSpreadsheetFormula('=CMD|\' /C calc\'!A0')).toBe("'=CMD|' /C calc'!A0");
+    expect(sanitizeSpreadsheetFormula('+1+1')).toBe("'+1+1");
+    expect(sanitizeSpreadsheetFormula('-2+3')).toBe("'-2+3");
+    expect(sanitizeSpreadsheetFormula('@SUM(1+1)')).toBe("'@SUM(1+1)");
+    expect(sanitizeSpreadsheetFormula('\t=1+1')).toBe("'\t=1+1");
+    expect(sanitizeSpreadsheetFormula('\r=1+1')).toBe("'\r=1+1");
+  });
+
+  it('leaves normal identifiers and em-dash placeholders untouched', () => {
+    expect(sanitizeSpreadsheetFormula('U72900KA2021PTC148291')).toBe('U72900KA2021PTC148291');
+    expect(sanitizeSpreadsheetFormula('AAB-4821')).toBe('AAB-4821');
+    expect(sanitizeSpreadsheetFormula('—')).toBe('—');
+    expect(sanitizeSpreadsheetFormula('')).toBe('');
+  });
+
+  it('handles CSV quoting for commas, quotes, and newlines alongside formula sanitization', () => {
+    expect(escapeCsvCell('=1+1,"test"')).toBe('"\'=1+1,""test"""');
+    expect(escapeCsvCell('line1\nline2')).toBe('"line1\nline2"');
+    expect(escapeCsvCell('simple,value')).toBe('"simple,value"');
+  });
+
+  it('neutralizes formula prefixes and flattens tabs/newlines in TSV export', () => {
+    expect(escapeTsvCell('=1+1\tINJECTED\nROW2')).toBe("'=1+1 INJECTED ROW2");
+    expect(escapeTsvCell('@SUM(A1:A2)')).toBe("'@SUM(A1:A2)");
+  });
+
+  it('sanitizes malicious formula payloads inside full resultsToCsv and resultsToTsv output', () => {
+    const raw = ['=SUM(1,2)', '+cmd|calc', '-1+2', '@HYPERLINK("https://evil.example")'].join('\n');
+    const { results } = parseBatch(raw, TEST_YEAR);
+
+    const csv = resultsToCsv(results);
+    expect(csv).toContain("\"'=SUM(1,2)\"");
+    expect(csv).toContain("'+CMD|CALC");
+    expect(csv).toContain("'-1+2");
+    expect(csv).toContain("\"'@HYPERLINK(\"\"HTTPS://EVIL.EXAMPLE\"\")\"");
+
+    const tsv = resultsToTsv(results);
+    expect(tsv).toContain("'=SUM(1,2)\t");
+    expect(tsv).toContain("'+CMD|CALC\t");
+    expect(tsv).toContain("'-1+2\t");
+    expect(tsv).toContain("'@HYPERLINK(\"HTTPS://EVIL.EXAMPLE\")\t");
+  });
+});
+
+describe('parseBatch — duplicates & exports', () => {
   it('preserves duplicates, counts summaries accurately, and generates CSV/TSV', () => {
     const raw = [
       'U72900KA2021PTC148291',
@@ -149,7 +266,8 @@ describe('parseBatch & large inputs & exports', () => {
       'BAD123',
     ].join('\n');
 
-    const { results, summary } = parseBatch(raw, TEST_YEAR);
+    const { results, summary, limitError } = parseBatch(raw, TEST_YEAR);
+    expect(limitError).toBeNull();
     expect(summary).toEqual({
       total: 5,
       valid: 4,
@@ -169,19 +287,5 @@ describe('parseBatch & large inputs & exports', () => {
 
     const tsv = resultsToTsv(results);
     expect(tsv.split('\n')).toHaveLength(6);
-  });
-
-  it('handles 5,000 identifiers quickly without errors', () => {
-    const items = Array.from({ length: 5000 }, (_, i) =>
-      i % 3 === 0 ? 'AAB-4821' : 'U72900KA2021PTC148291'
-    ).join('\n');
-
-    const start = performance.now();
-    const { results, summary } = parseBatch(items, TEST_YEAR);
-    const elapsed = performance.now() - start;
-
-    expect(results).toHaveLength(5000);
-    expect(summary.valid).toBe(5000);
-    expect(elapsed).toBeLessThan(1000);
   });
 });

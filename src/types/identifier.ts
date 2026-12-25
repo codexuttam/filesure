@@ -12,7 +12,8 @@ export type ValidationIssueCode =
   | 'UNKNOWN_COMPANY_TYPE_CODE'
   | 'NON_NUMERIC_REGISTRATION_NUMBER'
   | 'INVALID_LLPIN_FORMAT'
-  | 'INVALID_CHARACTERS';
+  | 'INVALID_CHARACTERS'
+  | 'LINE_TOO_LONG';
 
 export interface ValidationIssue {
   code: ValidationIssueCode;
@@ -90,3 +91,10 @@ export interface BatchSummary {
 }
 
 export type FilterType = 'all' | 'valid' | 'invalid' | 'company' | 'llp' | 'warning' | 'duplicate';
+
+export interface InputLimitError {
+  code: 'TOO_MANY_IDENTIFIERS' | 'INPUT_TOO_LARGE';
+  message: string;
+  limit: number;
+  actual: number;
+}

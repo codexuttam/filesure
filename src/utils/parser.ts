@@ -1,6 +1,7 @@
 import type {
   BatchSummary,
   CinBreakdown,
+  InputLimitError,
   ParsedIdentifierResult,
   ValidationIssue,
 } from '../types/identifier';
@@ -10,6 +11,16 @@ import {
   MCA_STATE_CODES,
   MIN_INCORPORATION_YEAR,
 } from './referenceData';
+
+/**
+ * Client-side input guardrails to keep validation responsive and prevent accidental browser freezes.
+ * Input exceeding these limits is never silently truncated.
+ */
+export const INPUT_LIMITS = {
+  MAX_IDENTIFIERS_PER_BATCH: 500,
+  MAX_TOTAL_INPUT_CHARS: 20_000,
+  MAX_LINE_LENGTH: 64,
+} as const;
 
 const DIGITS_ONLY = /^\d+$/;
 const LETTERS_ONLY = /^[A-Z]+$/;
@@ -50,6 +61,33 @@ export function countIdentifiers(rawText: string): number {
 }
 
 /**
+ * Validates total character count and batch identifier count before parsing.
+ * Returns null if within safe limits, or a descriptive error if exceeded.
+ */
+export function validateInputLimits(rawText: string): InputLimitError | null {
+  if (rawText.length > INPUT_LIMITS.MAX_TOTAL_INPUT_CHARS) {
+    return {
+      code: 'INPUT_TOO_LARGE',
+      limit: INPUT_LIMITS.MAX_TOTAL_INPUT_CHARS,
+      actual: rawText.length,
+      message: `Input exceeds the maximum size of ${INPUT_LIMITS.MAX_TOTAL_INPUT_CHARS.toLocaleString()} characters (${rawText.length.toLocaleString()} entered). Please split your list into smaller batches — nothing has been truncated.`,
+    };
+  }
+
+  const count = countIdentifiers(rawText);
+  if (count > INPUT_LIMITS.MAX_IDENTIFIERS_PER_BATCH) {
+    return {
+      code: 'TOO_MANY_IDENTIFIERS',
+      limit: INPUT_LIMITS.MAX_IDENTIFIERS_PER_BATCH,
+      actual: count,
+      message: `Maximum ${INPUT_LIMITS.MAX_IDENTIFIERS_PER_BATCH.toLocaleString()} identifiers per batch (${count.toLocaleString()} entered). Please remove extra lines or process in smaller batches — nothing has been truncated.`,
+    };
+  }
+
+  return null;
+}
+
+/**
  * Validates and decodes a single normalized CIN or LLPIN string.
  */
 export function parseIdentifier(
@@ -70,6 +108,35 @@ export function parseIdentifier(
   const trimmed = originalInput.trim();
   const normalized = trimmed.toUpperCase();
   const id = `row-${rowNumber}-${normalized}`;
+
+  // Case 0: Per-line maximum length exceeded (never silently truncated)
+  if (trimmed.length > INPUT_LIMITS.MAX_LINE_LENGTH) {
+    return {
+      id,
+      rowNumber,
+      originalInput: trimmed,
+      identifier: normalized,
+      status: 'invalid',
+      entityType: 'Unknown',
+      listedStatus: '—',
+      state: '—',
+      stateCode: null,
+      incorporationYear: '—',
+      companyType: '—',
+      isDuplicate,
+      occurrence,
+      duplicateCount,
+      errors: [
+        {
+          code: 'LINE_TOO_LONG',
+          segment: 'Line length',
+          message: `Line exceeds maximum length of ${INPUT_LIMITS.MAX_LINE_LENGTH} characters (${trimmed.length} characters). Enter one CIN (21 chars) or LLPIN (8 chars) per line.`,
+          severity: 'error',
+        },
+      ],
+      warnings: [],
+    };
+  }
 
   // Case 1: Valid LLPIN (3 letters, hyphen, 4 digits = 8 chars)
   if (LLPIN_REGEX.test(normalized)) {
@@ -237,7 +304,7 @@ export function parseIdentifier(
     };
   }
 
-  // Case 3: Likely malformed LLPIN (7–9 chars, starts with letters, contains alphanumeric or hyphen)
+  // Case 3: Likely malformed LLPIN (6–10 chars, starts with letters, contains alphanumeric or hyphen)
   const looksLikeLlpin =
     normalized.length >= 6 &&
     normalized.length <= 10 &&
@@ -323,25 +390,37 @@ export function parseIdentifier(
 /**
  * Parses and validates an entire batch of raw multiline input.
  * Preserves original input order and duplicate entries while computing summary counts.
+ * Rejects inputs exceeding safe batch/character limits without silent truncation.
  */
 export function parseBatch(
   rawText: string,
   currentYear: number = new Date().getFullYear()
-): { results: ParsedIdentifierResult[]; summary: BatchSummary } {
-  const lines = splitInputLines(rawText);
+): { results: ParsedIdentifierResult[]; summary: BatchSummary; limitError: InputLimitError | null } {
+  const emptySummary: BatchSummary = {
+    total: 0,
+    valid: 0,
+    invalid: 0,
+    companies: 0,
+    llps: 0,
+    warnings: 0,
+    duplicates: 0,
+  };
 
+  const limitError = validateInputLimits(rawText);
+  if (limitError) {
+    return {
+      results: [],
+      summary: emptySummary,
+      limitError,
+    };
+  }
+
+  const lines = splitInputLines(rawText);
   if (lines.length === 0) {
     return {
       results: [],
-      summary: {
-        total: 0,
-        valid: 0,
-        invalid: 0,
-        companies: 0,
-        llps: 0,
-        warnings: 0,
-        duplicates: 0,
-      },
+      summary: emptySummary,
+      limitError: null,
     };
   }
 
@@ -401,5 +480,6 @@ export function parseBatch(
       warnings,
       duplicates,
     },
+    limitError: null,
   };
 }

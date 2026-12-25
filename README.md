@@ -2,11 +2,14 @@
 
 A production-quality, client-side **Corporate Identification Number (CIN)** and **Limited Liability Partnership Identification Number (LLPIN)** validator and decoder designed for Chartered Accountants, lawyers, investors, and business owners.
 
+**Live Deployment:** _Placeholder — add your Vercel URL after deployment (e.g., `https://filesure-cin-checker.vercel.app`)_
+
 Built with React, TypeScript, Tailwind CSS, and Lucide icons. Runs 100% locally in the browser with no backend required.
 
 ## Features
 
-- **Bulk Validation & Decoding**: Validate and decode one or thousands of CINs and LLPINs in a single pass with pagination to keep large batches responsive.
+- **Bulk Validation & Decoding**: Validate and decode up to **500 identifiers per batch** (20,000 total characters, 64 characters per line) with clear limit errors and zero silent truncation.
+- **CSV / TSV Formula Injection Protection**: Sanitizes all exported spreadsheet values against formula prefixes (`=`, `+`, `-`, `@`, tab, carriage return) and properly escapes quotes, commas, and newlines.
 - **Exact Segment-Level Errors**: Produces specific, actionable diagnostics instead of generic invalid messages:
   - Incorrect identifier length
   - Invalid listing-status character (`L`/`U`)
@@ -106,12 +109,22 @@ npm run build
 npm run preview
 ```
 
-## Deployment
+## Deployment (Vercel)
 
-Since the app has no backend, the generated `dist/` folder can be deployed directly to any static host:
+This project includes a [vercel.json](vercel.json) with SPA fallback rewrites, strict security headers (CSP, HSTS, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`), and optimal cache headers (`immutable` for hashed `/assets/*`, `no-cache, must-revalidate` for `/index.html`).
 
-- **Vercel / Netlify**: Connect the repository, set build command to `npm run build`, and output directory to `dist`.
-- **Cloudflare Pages / GitHub Pages**: Serve the static `dist/` output.
+1. Push this repository to GitHub.
+2. Go to [vercel.com/new](https://vercel.com/new) and import the `filesure-cin-checker` repository.
+3. Confirm the detected settings:
+   - **Framework Preset:** Vite
+   - **Build Command:** `npm run build`
+   - **Output Directory:** `dist`
+4. No environment variables are required.
+5. Click **Deploy** and update the Live Deployment link at the top of this README with your generated `.vercel.app` URL.
+
+## AI Chat Exports
+
+Original, unedited AI conversation Markdown exports belong in the [`ai-chats/`](ai-chats/) directory.
 
 ## License
 

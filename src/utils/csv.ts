@@ -1,9 +1,32 @@
 import type { ParsedIdentifierResult } from '../types/identifier';
 
-function escapeCsvCell(value: string): string {
-  const needsQuotes = /[",\r\n]/.test(value);
-  const escaped = value.replace(/"/g, '""');
+const FORMULA_PREFIX_REGEX = /^[=+\-@\t\r]/;
+
+/**
+ * Neutralizes spreadsheet formula injection (CWE-1236) by prefixing cells that
+ * start with =, +, -, @, tab, or carriage return with a single quote.
+ */
+export function sanitizeSpreadsheetFormula(value: string): string {
+  if (value.length === 0) return value;
+  return FORMULA_PREFIX_REGEX.test(value) ? `'${value}` : value;
+}
+
+/**
+ * Sanitizes and RFC-4180 escapes a single CSV cell value.
+ */
+export function escapeCsvCell(value: string): string {
+  const sanitized = sanitizeSpreadsheetFormula(value);
+  const needsQuotes = /[",\r\n]/.test(sanitized);
+  const escaped = sanitized.replace(/"/g, '""');
   return needsQuotes ? `"${escaped}"` : escaped;
+}
+
+/**
+ * Sanitizes a single TSV cell value against formula injection and delimiter breakout.
+ */
+export function escapeTsvCell(value: string): string {
+  const sanitized = sanitizeSpreadsheetFormula(value);
+  return sanitized.replace(/\t/g, ' ').replace(/\r?\n/g, ' ').replace(/\r/g, ' ');
 }
 
 const CSV_HEADERS = [
@@ -68,7 +91,9 @@ export function resultsToTsv(results: readonly ParsedIdentifierResult[]): string
     'Incorporation Year',
     'Company Type',
     'Issues',
-  ].join('\t');
+  ]
+    .map(escapeTsvCell)
+    .join('\t');
 
   const lines = results.map((r) => {
     const issues = [...r.errors, ...r.warnings].map((i) => i.message).join('; ');
@@ -81,7 +106,9 @@ export function resultsToTsv(results: readonly ParsedIdentifierResult[]): string
       r.incorporationYear,
       r.companyType,
       issues,
-    ].join('\t');
+    ]
+      .map(escapeTsvCell)
+      .join('\t');
   });
 
   return [header, ...lines].join('\n');
